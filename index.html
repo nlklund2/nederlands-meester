@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nederlands Meester - VWO 3</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.24.0/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{font-family:'Inter',system-ui,sans-serif;margin:0;padding:0;box-sizing:border-box}
+body{background:#0F172A;color:#E2E8F0}
+@keyframes confettiFall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0.5)}50%{box-shadow:0 0 0 12px rgba(245,158,11,0)}}
+@keyframes scaleIn{0%{transform:scale(0.8);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes electronDrift{0%{transform:translate(0,0)}25%{transform:translate(6px,-4px)}50%{transform:translate(-3px,5px)}75%{transform:translate(4px,3px)}100%{transform:translate(0,0)}}
+.confetti{position:fixed;width:10px;height:10px;top:-10px;z-index:9999;pointer-events:none;animation:confettiFall 2.5s ease-out forwards}
+.shake{animation:shake 0.4s ease-in-out}
+.pulse{animation:pulseGlow 2s infinite}
+.pop{animation:scaleIn 0.3s ease-out}
+.edrift{animation:electronDrift 3s ease-in-out infinite}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState, useEffect, useMemo} = React;
+
+/* ==================== QUESTIONS (80) ==================== */
+const QUESTIONS = [
+{id:1,sec:"7.2",type:"mc",q:"Welke kommaregel hoort bij deze zin: 'Ik kocht een appel, een pear, en een banaan.'?",opts:["Komma voor en/of","Komma tussen delen van opsomming","Komma voor voegwoorden","Komma tussen bijvoeglijke naamwoorden"],ans:1,expl:"Dit is regel 3: komma's tussen delen van opsomming (maar NIET voor en/of)."},
+{id:2,sec:"7.2",type:"fill",q:"Vul in: 'Omdat het regende, ____ wij thuisgebleven.'",ans:"zijn",expl:"Komma voor 'omdat' (voegwoord regel 4), dan voltooid deelwoord."},
+{id:3,sec:"7.2",type:"mc",q:"Plaats komma's: 'Jan een slimme vriendelijke jongen speelt graag voetbal.'",opts:["Jan, een slimme vriendelijke jongen, speelt graag voetbal.","Jan, een slimme, vriendelijke jongen speelt graag voetbal.","Jan een slimme, vriendelijke jongen, speelt graag voetbal.","Geen komma's nodig"],ans:0,expl:"Dit is een bijstelling (regel 7): komma's voor Ã©n na de toevoeging."},
+{id:4,sec:"7.2",type:"tf",q:"Bij een beperkende bijvoeglijke bijzin zet je komma's.",ans:false,expl:"Onjuist. Beperkende bijzinnen hebben geen komma's (regel 9). Alleen uitbreidende hebben komma's (regel 8)."},
+{id:5,sec:"7.2",type:"mc",q:"Kies de juiste zin:",opts:["De student die ik gisteren zag, heeft het goede antwoord.","De student die ik gisteren zag heeft het goede antwoord.","De student, die ik gisteren zag heeft het goede antwoord.","De student, die ik gisteren zag, heeft het goede antwoord."],ans:1,expl:"'Die ik gisteren zag' is beperkend (noodzakelijke informatie) â geen komma's."},
+{id:6,sec:"7.2",type:"mc",q:"Wat is juist: komma's rond 'die sterk is'?",opts:["Mijn broer die sterk is helpt mij.","Mijn broer, die sterk is helpt mij.","Mijn broer, die sterk is, helpt mij.","Mijn broer die sterk is, helpt mij."],ans:2,expl:"Dit is extra informatie (bijstelling) â komma's voor Ã©n na (regel 7 of 8)."},
+{id:7,sec:"7.2",type:"fill",q:"'Lieke zei ____ 'Ik kom vrijdag.' Vul in met de juiste leesteken.",ans:":",expl:"Dubbele punt (regel 5) voor direct citaat."},
+{id:8,sec:"7.2",type:"mc",q:"Hoeveel komma's horen in deze zin? 'We moeten kiezen maar niemand wil beslissen.'",opts:["0","1","2","3"],ans:1,expl:"Komma voor 'maar' (voegwoord regel 4): 'We moeten kiezen, maar niemand wil beslissen.'"},
+{id:9,sec:"7.2",type:"open",q:"Geef twee voorbeelden van voegwoorden waarvoor je een komma zet.",kw:["want","omdat","doordat","hoewel","tenzij","terwijl","mits","zodat"],expl:"Voegwoorden waarbij komma: maar, want, omdat, doordat, hoewel, tenzij, terwijl, mits, zodat."},
+{id:10,sec:"7.2",type:"fill",q:"Waarin verschilt de puntkomma van de komma en punt? Antwoord: 'rust _____ dan komma maar _____ dan punt.'",ans:"langer;korter",expl:"Puntkomma: rust langer dan komma maar korter dan punt."},
+{id:11,sec:"7.2",type:"mc",q:"Kies juist: bijvoeglijk naamwoord -e of geen uitgang?",opts:["een rood boek","het rode boek","een rode boek","het rood boek"],ans:0,expl:"Voor 'een' (onzijdig) + 'het'-woord ('boek') geen uitgang: 'een rood boek'. Met 'de': 'een rode boek'."},
+{id:12,sec:"7.2",type:"fill",q:"'Hij droeg een ____ pak.' (dragen â voltooid deelwoord)",ans:"gedragen",expl:"Voltooid deelwoord 'gedragen' als bijvoeglijk naamwoord met -en. 'Het gedragen pak' (het-woord)."},
+{id:13,sec:"7.2",type:"mc",q:"Welke spellingsregel: 'licht' vs 'ligt'?",opts:["Bijvoeglijk naamwoord","Homofonen","Voegwoorden","Puntkommaregel"],ans:1,expl:"Licht (zelfstandig naamwoord/bijvoeglijk) vs ligt (werkwoord zijn) = homofonen."},
+{id:14,sec:"7.2",type:"fill",q:"Plaats correcte leestekens: 'Wacht even zei hij want ik kom mee.' (volledig)",ans:"Wacht even, zei hij, want ik kom mee.",expl:"Komma voor/na naam (regel 5) en komma voor voegwoord 'want' (regel 4)."},
+{id:15,sec:"7.2",type:"open",q:"Leg uit het verschil tussen 'en' en '&' in een opsomming.",kw:["komma","opsomming","en","geen"],expl:"Bij opsomming komma's tussen onderdelen, maar GEEN komma voor 'en'. Dus: 'a, b, c en d' (niet 'a, b, c, en d')."},
+{id:16,sec:"7.2",type:"mc",q:"Vul aan: 'De voltooid deelwoorden die eindigen op -d/-t krijgen als bijvoeglijk naamwoord meestal...'",opts:["geen uitgang","-en","-e","beiden"],ans:2,expl:"Voltooid deelwoord -d/-t â bijvoeglijk naamwoord krijgt meestal -e."},
+{id:17,sec:"7.2",type:"fill",q:"'De ____ boeken liggen op tafel.' (lezen â voltooid deelwoord) - kies -en of -e",ans:"gelezen",expl:"'Gelezen' (infinitief: lezen â ge...en) als bijvoeglijk naamwoord. 'De gelezen boeken' (meervoud)."},
+{id:18,sec:"7.2",type:"mc",q:"Welk zinsgedeelte hoort hier komma's te hebben? 'Het is vandaag mooi weer dus gaan we buiten spelen.'",opts:["Geen komma's","Komma voor 'dus'","Komma na 'dus'","Komma voor 'gaan'"],ans:1,expl:"'Dus' is voegwoord â komma ervoor (regel 4)."},
+{id:19,sec:"7.2",type:"open",q:"Geef de 9 kommaregels op (kort, Ã©Ã©n regel per punt).",kw:["werkwoorden","bijvoeglijke","opsomming","voegwoorden","naam","directe","bijstelling","uitbreidende","beperkende"],expl:"1. Werkwoorden 2. Bijvoeglijk 3. Opsomming 4. Voegwoorden 5. Naam 6. Directe rede 7. Bijstelling 8. Uitbreidende bijzin 9. GEEN komma beperkende bijzin."},
+{id:20,sec:"7.2",type:"fill",q:"'Omdat het laat werd____ gingen we naar huis.' (voeg komma in)",ans:",",expl:"Komma na voegwoord 'omdat' (regel 4): 'Omdat het laat werd, gingen we naar huis.'"},
+{id:21,sec:"7.3",type:"mc",q:"Wat is foutieve begrenzing?",opts:["Verkeerde kommaplaatsing","Bijzin losstaand of twee hoofdzinnen zonder verbinding","Te veel woorden in een zin","Verkeerde speling"],ans:1,expl:"Foutieve begrenzing: bijzin hoort bij hoofdzin maar staat los, of twee hoofdzinnen zijn aan elkaar geplakt zonder voegwoord/punt."},
+{id:22,sec:"7.3",type:"mc",q:"Identificeer de fout: 'Ik ben ziek. Daarom ga ik naar huis.'",opts:["Foutieve begrenzing","Geen fout","Verkeerde spelling","Verkeerde komma"],ans:1,expl:"Geen fout. Dit zijn twee zelfstandige zinnen correct afgeloten."},
+{id:23,sec:"7.3",type:"mc",q:"Identificeer de fout: 'Ze was moe ze kon niet verder.'",opts:["Geen fout","Foutieve begrenzing - aan elkaar geplakt","Verkeerde spelling","Komma vergeten"],ans:1,expl:"Dit zijn twee hoofdzinnen aan elkaar geplakt. Zet 'maar/want/omdat' of gebruik een punt."},
+{id:24,sec:"7.3",type:"fill",q:"Corrigeer: 'Het was druk in de winkel. Waar veel klanten waren.'",ans:"Het was druk in de winkel waar veel klanten waren.",expl:"'Waar veel klanten waren' is bijzin die hoort bij vorige zin. Niet als losstaand zinsgedeelte."},
+{id:25,sec:"7.3",type:"mc",q:"Welke stijlregel (13 of 14) speelt hier? 'Ze vergisten zich ze zeiden het niet.'",opts:["Stijlregel 13 (foutieve begrenzing)","Stijlregel 14 (wederkerende werkwoorden)","Beide","Geen"],ans:0,expl:"Stijlregel 13: twee hoofdzinnen aan elkaar geplakt zonder verbinding."},
+{id:26,sec:"7.3",type:"mc",q:"Leg uit: wederkerende werkwoorden gebruiken altijd...",opts:["vast voorzetsel","wederkerend voornaamwoord (zich/me/je)","twee werkwoorden","geen artikel"],ans:1,expl:"Stijlregel 14: bij wederkerende werkwoorden altijd wederkerend voornaamwoord gebruiken."},
+{id:27,sec:"7.3",type:"fill",q:"'Ze ____ zich vergist.' (voeg wederkerend voornaamwoord in)",ans:"heeft",expl:"'Ze heeft zich vergist.' Wederkerend werkwoord = altijd wederkerend voornaamwoord (regel 14)."},
+{id:28,sec:"7.3",type:"mc",q:"Welk voornaamwoord hoort bij 'schamen'?",opts:["het","die","zich","welke"],ans:2,expl:"'Zich schamen' = wederkerend werkwoord â altijd voornaamwoord zich."},
+{id:29,sec:"7.3",type:"open",q:"Noem drie wederkerende werkwoorden en vul ze in met het juiste voornaamwoord.",kw:["zich","vergissen","herinneren","schamen","me","je"],expl:"Bijv: zich vergissen, zich herinneren, zich schamen, zich vervelen, etc."},
+{id:30,sec:"7.3",type:"mc",q:"Wat is een vast voorzetsel?",opts:["Voorgoed vastgekoppeld","Werkwoord + bepaald voorzetsel die altijd samen","Voorzetsel zonder artikel","Komma voor voegwoord"],ans:1,expl:"Vast voorzetsel: werkwoord + bepaald voorzetsel horen altijd samen (streven NAAR, overtuigen VAN)."},
+{id:31,sec:"9.2",type:"mc",q:"Wat is een accentteken?",opts:["Nadruksteken in woord","Leesteken","Spellingsteken bij leenwoorden/uitspraak","Komma"],ans:2,expl:"Accenttekens (Ã©, Ã¨, Ãª, Ã§, Ã¶) wijzen op uitspraak of vallen in leenwoorden."},
+{id:32,sec:"9.2",type:"fill",q:"'cafÃ©' - welk accentteken staat op de 'e'? (naam teken)",ans:"acute",expl:"Accent aigu (Ã©) = acute â lange klank in uitspraak."},
+{id:33,sec:"9.2",type:"mc",q:"Twee letters, dus...",opts:["twee accenten","Ã©Ã©n accent","geen accent","drie accenten"],ans:0,expl:"Wanneer twee letters hetzelfde klinken: twee accenten (bijv. beÃ©digde = bÃ©-Ã©)."},
+{id:34,sec:"9.2",type:"fill",q:"In het leenwoord 'rÃ©sumÃ©' zien we welk accentteken?",ans:"acute",expl:"Accent aigu (Ã©) in leenwoorden uit het Frans."},
+{id:35,sec:"9.2",type:"mc",q:"Meervouds-n: schema - gaat het over mensen?",opts:["Altijd -n","Nooit -n","Kijk naar schema","Alleen bij 'alle'"],ans:2,expl:"Bij meervouds-n gebruiken we een schema: personen? â znw erachter? â etc."},
+{id:36,sec:"9.2",type:"fill",q:"'Alle _____ zijn uitgenodigd.' (mensen/jongens) - zet -n of niet",ans:"jongens",expl:"'Alle' + personen = altijd -n. 'Alle jongens' (niet 'alle jongen')."},
+{id:37,sec:"9.2",type:"fill",q:"'Beide _____ zijn ziek.' (kinderen) - -n of niet?",ans:"kinderen",expl:"'Beide' + personen = altijd -n. 'Beide kinderen'."},
+{id:38,sec:"9.2",type:"mc",q:"'De eerste ____ zijn hier.' (leerlingen) - voeg -n toe?",opts:["eerste leerlingen","eerste leerling","eerste leerlingen (geen -n)","eerste leerlinginnen"],ans:0,expl:"'Eerste' kan voor meervoud staan, dus -n nodig: 'De eerste leerlingen.'"},
+{id:39,sec:"9.2",type:"open",q:"Leg uit het meervouds-n schema met een voorbeeld.",kw:["mensen","zelfstandig","naamwoord","achter","erachter"],expl:"Schema: personen? â ja/nee. Znw erachter? â ja/nee. Kan znw ervoor al staan? â ja/nee."},
+{id:40,sec:"9.2",type:"fill",q:"'De andere _____ werken hard.' (mannen) - juiste vorm?",ans:"mannen",expl:"'Andere' + personen (meervoud) = -n toevoegen. 'De andere mannen.'"},
+{id:41,sec:"9.3",type:"mc",q:"Wat is een eufemisme?",opts:["Stijlfiguur","Spellingsregel","Verzachtende omschrijving","Kommaregel"],ans:2,expl:"Eufemisme: zachte/verzachtende omschrijving i.p.v. direct woord (bijv. 'heengegaan' i.p.v. 'gestorven')."},
+{id:42,sec:"9.3",type:"mc",q:"Wat is een pleonasme?",opts:["Extra woord dat al in ander woord besloten ligt","Twee woorden met dezelfde betekenis","Tegenstrijdige woorden","Vraag waarop geen antwoord verwacht wordt"],ans:0,expl:"Pleonasme: redundant woord (bijv. 'stijgt omhoog', 'witte sneeuw')."},
+{id:43,sec:"9.3",type:"mc",q:"Tautologie vs pleonasme - verschil?",opts:["Geen verschil","Tautologie = naast elkaar, pleonasme = in woord","Beide hetzelfde","Pleonasme is erger"],ans:1,expl:"Tautologie: twee woorden NAAST elkaar met zelfde betekenis. Pleonasme: extra woord in samengesteld woord."},
+{id:44,sec:"9.3",type:"fill",q:"Geef een voorbeeld van een pleonasme.",ans:"stijgt omhoog",expl:"'Stijgt omhoog' = redundant, want stijgen betekent al omhoog gaan."},
+{id:45,sec:"9.3",type:"mc",q:"Wat is een metonymia?",opts:["Stijlfiguur waarbij deel voor geheel of omgekeerd","Verzachtende omschrijving","Twee tegenstrijdige woorden","Overtollig woord"],ans:0,expl:"Metonymia: 'Hij at drie borden' (bord = inhoud). 'Duizend hoofden' (hoofd = persoon)."},
+{id:46,sec:"9.3",type:"fill",q:"'Rembrandt hangt in het museum.' Wat is de metonymia? (antwoord: welk type)",ans:"maker voor product",expl:"Rembrandt (maker) staat voor zijn schilderijen (product)."},
+{id:47,sec:"9.3",type:"open",q:"Noem 5 soorten metonymia met voorbeelden.",kw:["deel","geheel","maker","product","merknaam","materiaal"],expl:"Deel voor geheel: neuzen. Geheel voor deel: Nederland. Maker voor product: Rembrandt. Merknaam: Nikes. Materiaal: vinyl."},
+{id:48,sec:"9.3",type:"mc",q:"Wat is een retorische vraag?",opts:["Vraag waarop antwoord verwacht wordt","Vraag waarop geen antwoord verwacht wordt","Kommaregel","Spellingsregel"],ans:1,expl:"Retorische vraag: vraag gesteld voor effect, geen antwoord verwacht."},
+{id:49,sec:"9.3",type:"fill",q:"Geef een voorbeeld van een retorische vraag.",ans:"Wie wil er niet graag rijken zijn?",expl:"Dit is een retorische vraag - het antwoord is duidelijk, we verwachten geen echt antwoord."},
+{id:50,sec:"9.3",type:"mc",q:"Paradox = ?",opts:["Verzachtende woord","Tegenstrijdige woorden die toch zin hebben","Extra redundant woord","Deel voor geheel"],ans:1,expl:"Paradox: 'Minder is meer', 'hij is levend dood'. Schijnbare tegenstrijdigheid heeft toch betekenis."},
+{id:51,sec:"9.3",type:"open",q:"Beschrijf 'storende herhaling' en geef een voorbeeld.",kw:["hetzelfde","woord","varieer","woordkeuze","zinsbouw"],expl:"Storende herhaling: steeds hetzelfde woord herhalen = slecht stijl. Oplossing: varieer woordkeuze en zinsbouw."},
+{id:52,sec:"9.3",type:"mc",q:"Pictografisch schrift = ?",opts:["Elk teken = lettergreep","Elk teken = klank","Elk teken = symbool/beeld","Latijns alfabet"],ans:2,expl:"Pictografisch: elk teken is een symbool/aftekening (bijv. Egyptische hiÃ«roglieven)."},
+{id:53,sec:"9.3",type:"fill",q:"Lettergrepenschrift: elk teken = ?",ans:"lettergreep",expl:"Lettergrepenschrift (bijv. Japans hiragana): elk teken stelt een lettergreep voor."},
+{id:54,sec:"9.3",type:"mc",q:"Alfabetisch schrift: elk teken = ?",opts:["Symbool","Lettergreep","Klank","Woord"],ans:2,expl:"Alfabetisch schrift (Latijnse, Griekse): elk teken = Ã©Ã©n klank/letter."},
+{id:55,sec:"9.3",type:"open",q:"Beschrijf de drie types schriftsystemen en geef elk een voorbeeld.",kw:["pictografisch","lettergreep","alfabetisch","hiÃ«roglieven","Japans","Latijns"],expl:"1. Pictografisch (hiÃ«roglieven) 2. Lettergrepenschrift (hiragana) 3. Alfabetisch (Latijnse, Griekse)."},
+{id:56,sec:"7.2",type:"mc",q:"'De kinderen die luid speelden stoppen nu.' - Nodig komma's?",opts:["Ja, rond 'die luid speelden'","Nee, geen komma's","Ja, alleen na 'kinderen'","Ja, alleen voor 'die'"],ans:1,expl:"Beperkende bijzin (noodzakelijke info): welke kinderen? Die luid speelden. Geen komma's."},
+{id:57,sec:"7.2",type:"mc",q:"'Mijn docent Nederlands die erg streng is geeft veel huiswerk.' - Komma?",opts:["Nee","Ja, rond 'die erg streng is'","Ja, voor 'die' alleen","Ja, na 'is' alleen"],ans:1,expl:"Dit is extra info (bijstelling), niet noodzakelijk: komma's voor EN na."},
+{id:58,sec:"7.3",type:"fill",q:"Corrigeer: 'Ze herinnerde niet van het afscheid.'",ans:"Ze herinnerde zich van het afscheid.",expl:"'Herinneren' is wederkerend werkwoord â voeg 'zich' toe (regel 14)."},
+{id:59,sec:"7.3",type:"fill",q:"Werkwoord 'streven' + voorzetsel = streven ___",ans:"naar",expl:"'Streven naar': vast voorzetsel - altijd 'naar' (niet 'voor' of 'op')."},
+{id:60,sec:"9.2",type:"mc",q:"'Alle _____ hebben interesse.' (studenten) - juist?",opts:["studenten","studenten -n","student","studentinen"],ans:0,expl:"'Alle' + personen = -n nodig: 'Alle studenten.'"},
+{id:61,sec:"7.2",type:"fill",q:"Directe rede: 'Kom hier!' zei de moeder. Leesteken voor citaat?",ans:":",expl:"Dubbele punt voor direct citaat (regel 5)."},
+{id:62,sec:"7.2",type:"mc",q:"Puntkomma gebruikt voor... (kies twee)",opts:["Nauw verbonden zinnen","Langere opsommingen","Voor voegwoorden","Tussen werkwoorden"],ans:0,expl:"Puntkomma: tussen nauw verbonden zinnen (rust korter dan punt, langer dan komma)."},
+{id:63,sec:"9.3",type:"fill",q:"Gee een voorbeeld van understatement.",ans:"een paar foutjes",expl:"Understatement: afzwakking ('een paar foutjes' terwijl het er veel zijn)."},
+{id:64,sec:"7.2",type:"open",q:"Verklaar wanneer je komma's gebruikt rond een bijzin (beperkend vs uitbreidend).",kw:["beperkend","noodzakelijk","geen","uitbreidend","extra","komma's"],expl:"Beperkend = onmisbare info, geen komma's. Uitbreidend = extra info, WEL komma's."},
+{id:65,sec:"9.3",type:"mc",q:"Welke stijlfiguur: 'Dat is een interessante paradox.'",opts:["Eufemisme","Pleonasme","Paradox","Metonymia"],ans:2,expl:"Paradox als zelfstandig staande stijlfiguur genoemd."},
+{id:66,sec:"7.3",type:"mc",q:"'Ze overtuigen me van het plan.' - Juist of fout?",opts:["Juist","Fout, moet zijn: 'overtuigen ME VAN'","Fout, moet zijn: 'overtuigen OP'","Fout, geen wederkerend voornaamwoord"],ans:0,expl:"'Overtuigen VAN' is het vaste voorzetsel - dus 'me' (voornaamwoord) is hier niet wederkerend."},
+{id:67,sec:"9.2",type:"fill",q:"'Beide _____ zijn aanwezig.' (ouders) - voeg -n toe?",ans:"ouders",expl:"'Beide' + meervoud personen = -n nodig. 'Beide ouders.'"},
+{id:68,sec:"7.2",type:"mc",q:"Vervolg van werkwoord-kommaregel: 'Ik hou van voetbal want het is leuk.' Juist?",opts:["Ja","Nee, komma voor 'want'","Nee, geen komma nodig","Nee, dubbele punt"],ans:1,expl:"'Want' is voegwoord â komma ervoor: 'Ik hou van voetbal, want het is leuk.'"},
+{id:69,sec:"9.3",type:"open",q:"Wat is het verschil tussen een tautologie en een pleonasme?",kw:["tautologie","naast","elkaar","dezelfde","betekenis","pleonasme","woord"],expl:"Tautologie: twee woorden NAAST elkaar (bijv. 'echt werkelijk'). Pleonasme: extra woord in samengesteld woord (bijv. 'stijgt omhoog')."},
+{id:70,sec:"7.2",type:"fill",q:"Bijvoeglijk naamwoord na 'de' (de-woord): ____ betekent: voeg -e toe.",ans:"-e",expl:"'De rode auto' (de-woord â -e uitgang). 'Een rood boek' (het-woord, onzijdig â geen uitgang)."},
+{id:71,sec:"9.3",type:"mc",q:"Metonymia: 'De kroon sprak vandaag.' Wat betekent 'kroon' hier?",opts:["Sierraad","Geldstuk","De vorst/heerser","De hoofdstad"],ans:2,expl:"'Kroon' staat voor de vorst/heerser (merknaam/titel voor persoon)."},
+{id:72,sec:"7.2",type:"open",q:"Leg uit de kommaregel bij directe rede (regel 6).",kw:["directe","rede","komma","spreker","zei"],expl:"Komma tussen directe rede en vermelding spreker: 'Hallo,' zei hij. Of: 'Zei hij,  'hallo.''"},
+{id:73,sec:"9.2",type:"fill",q:"'De enige ____ die kwamen.' (leraren) - -n of niet?",ans:"leraren",expl:"'Enige' + meervoud personen = schema: kan leraar erachter? Ja â -n toevoegen."},
+{id:74,sec:"7.3",type:"mc",q:"Foutieve begrenzing: welke oplossing?",opts:["Meer komma's","Zet voegwoord/punt of schrijf bijzin uit","Gebruik accenttekens","Voeg -n toe"],ans:1,expl:"Foutieve begrenzing: voeg 'en/maar/want/omdat' toe of zet punt, OF schrijf bijzin volledig uit."},
+{id:75,sec:"9.3",type:"fill",q:"Geef een voorbeeld van eufemisme.",ans:"heengegaan",expl:"Eufemisme: 'heengegaan' i.p.v. 'gestorven' - zachte/verfraaide omschrijving."},
+{id:76,sec:"7.2",type:"fill",q:"'Deze _____ boeken zijn heel moeilijk.' (gelezen) - welke vorm?",ans:"gelezen",expl:"Voltooid deelwoord 'gelezen' (lezen â ge...en) als bijvoeglijk naamwoord."},
+{id:77,sec:"9.3",type:"open",q:"Leg uit wat een retorische vraag is en geef een voorbeeld.",kw:["vraag","geen","antwoord","verwacht","effect","Wie"],expl:"Retorische vraag: gesteld voor effect, geen antwoord verwacht. Bijv: 'Wie zou daar geen zin in hebben?'"},
+{id:78,sec:"7.3",type:"fill",q:"'Ze waarschuwen ons ____ het gevaar.' (vast voorzetsel)",ans:"voor",expl:"'Waarschuwen VOOR' is vast voorzetsel - altijd 'voor'."},
+{id:79,sec:"9.2",type:"mc",q:"Meervouds-n bij 'jongere': 'De jongere ____ werken sneller.'",opts:["jongeren","jongere","jongerin","jongeres"],ans:0,expl:"'Jongere' + personen = schema: voeg -n toe â 'jongeren'."},
+{id:80,sec:"9.3",type:"mc",q:"Pictografisch schrift voorbeeld:",opts:["Latijnse alfabet","Egyptische hiÃ«roglieven","Japanse hiragana","Griekse letters"],ans:1,expl:"HiÃ«roglieven = pictografisch (symbolen/beelden)."}
+];
+
+/* ==================== THEORY ==================== */
+const THEORY = {
+  "7.2": [
+    {title:"Komma (9 regels)",content:`Regel 1: Komma tussen twee werkwoorden die niet bij hetzelfde gezegde horen
+Regel 2: Komma tussen bijvoeglijke naamwoorden die van plek kunnen wisselen
+Regel 3: Komma's tussen delen van een opsomming (NIET voor 'en'/'of')
+Regel 4: Komma voor voegwoorden (maar, want, omdat, doordat, hoewel, tenzij, terwijl, mits, zodat)
+Regel 5: Voor/na naam of aanhef aan begin â komma; aan eind â komma
+Regel 6: Komma tussen directe rede en vermelding spreker
+Regel 7: Komma voor EN na bijstelling (extra info)
+Regel 8: Komma voor EN na uitbreidende bijvoeglijke bijzin (extra info, kan weg)
+Regel 9: GEEN komma bij beperkende bijvoeglijke bijzin (onmisbare info)`},
+    {title:"Puntkomma & Dubbele punt",content:`Puntkomma (;): rust korter dan punt, langer dan komma
+- Tussen twee nauw verbonden zinnen
+- In langere opsomming voor duidelijkheid
+
+Dubbele punt (:)
+- Voor direct citaat
+- Voor een gedachte of uitwerking
+- Voor een opsomming
+- Voor een verklaring`},
+    {title:"Beperkende vs Uitbreidende Bijzin",content:`Beperkend (beperkt waarover we spreken):
+- Onmisbare informatie
+- GEEN komma's
+- Bijv: 'De student die gisteren ziek was...' (welke student?)
+
+Uitbreidend (extra informatie):
+- WEL komma's
+- Kan semantisch weg (betekenis blijft gelijk)
+- Bijv: 'Mijn docent, die erg streng is, geeft veel huiswerk'`},
+    {title:"Bijvoeglijk Naamwoord (-e, -en, geen)",content:`Schema voor uitgang:
+1. Stof/materiaal? Nee â verder
+2. Staat 'een' voor 'het'-woord? Ja â GEEN uitgang
+3. Nee â schrijf -e
+
+Voor 'de': schrijf -e
+Voor 'het' (onzijdig) + 'een': geen uitgang
+Voor meervoud: -e`},
+    {title:"Voltooid Deelwoord als Bijvoeglijk",content:`Eindigt op -en: bijvoeglijk naamwoord met -en (aangebroken pak)
+Eindigt op -d/-t: bijvoeglijk naamwoord meestal met -e (gekneed deeg)
+Na 'te': infinitief (de te downloaden bestanden)`},
+    {title:"Homofonen",content:`Woorden die hetzelfde klinken maar verschillend geschreven:
+- Licht (zelfstandig naamwoord / bijvoeglijk) vs ligt (werkwoord zijn)
+- Weg (zelfstandig naamwoord) vs weg (bijwoord)
+- Sea/zee vs zee (Engels/Nederlands)
+
+Let op in opdrachten!`}
+  ],
+  "7.3": [
+    {title:"Stijlregel 13: Foutieve Begrenzing",content:`Losstaand zinsgedeelte: bijzin hoort bij hoofdzin, niet los
+Fout: 'Ik ben moe. Omdat ik veel gewerkt heb.'
+Juist: 'Ik ben moe omdat ik veel gewerkt heb.'
+
+Aan elkaar geplakte zinnen: twee hoofdzinnen niet zomaar aaneenplakken
+Fout: 'Ze was verdrietig ze ging naar huis.'
+Juist: 'Ze was verdrietig, dus ze ging naar huis.' of 'Ze was verdrietig. Ze ging naar huis.'`},
+    {title:"Stijlregel 14: Wederkerende Werkwoorden",content:`Bij wederkerende werkwoorden ALTIJD wederkerend voornaamwoord (zich/me/je)
+Voorbeelden: zich vergissen, zich herinneren, zich schamen, zich vervelen
+
+Fout: 'Ze vergisten van het antwoord'
+Juist: 'Ze vergisten ZICH van het antwoord'
+
+Veelgemaakte fouten:
+- Voornaamwoord vergeten
+- Verkeerd voornaamwoord gekozen`},
+    {title:"Stijlregel 16: Vaste Voorzetsels",content:`Werkwoorden hebben vaste voorzetsels die altijd meegaan:
+- Streven NAAR
+- Overtuigen VAN
+- Waarschuwen VOOR
+
+Fout: 'Streven op succes'
+Juist: 'Streven naar succes'
+
+Leer de meest voorkomende vast voorzetsels!`}
+  ],
+  "9.2": [
+    {title:"Accenttekens",content:`Soorten accenttekens:
+- Accent aigu (Ã©): klemtoon / lange klank
+- Accent grave (Ã¨): korte klank (in Nederlandse leenwoorden)
+- Accent circonflexe (Ãª): voor Franse leenwoorden
+- Cedille (Ã§), umlaut (Ã¶/Ã¼), tilde (Ã±)
+
+Twee letters = twee accenten: beÃ©digde (bÃ©-Ã©)
+
+Voorbeelden: cafÃ©, rÃ©sumÃ©, naÃ¯ef, KÃ¶ln`},
+    {title:"Meervouds-n bij Verwijzingen",content:`Schema voor meervouds-n:
+1. Gaat het over mensen? Nee â GEEN -n
+2. Ja â Staat er zelfstandig naamwoord achter? Ja â GEEN -n
+3. Nee â Kan het zelfstandig naamwoord erachter staan? Ja â GEEN -n
+4. Nee â WEL -n
+
+Speciale regel: 'alle' en 'beide' krijgen ALTIJD -n bij personen
+'Alle jongens' (niet 'jongen')
+'Beide leraren' (niet 'leraar')
+
+Geldt ook voor: andere, eerste, enige, grote, kleine, laatste, grote, enz.`},
+    {title:"Spellingsregels",content:`- Accenttekens bij leenwoorden
+- Meervouds-n regelmatig trainen
+- Gebruik schema's!
+
+Veel voorkomende fouten:
+- Vergeten schema te gebruiken
+- Accenttekens vergeten
+- Verkeerde -n plaatsing`}
+  ],
+  "9.3": [
+    {title:"Stijlfiguren",content:`Eufemisme: verzachtende omschrijving ('heengegaan' i.p.v. 'gestorven')
+Understatement: afzwakking ('een paar foutjes' terwijl veel)
+Paradox: tegenstrijdige woorden die toch zin hebben ('Minder is meer')
+Retorische vraag: vraag waarop geen antwoord verwacht wordt
+Pleonasme: extra woord dat al in ander woord besloten ligt ('stijgt omhoog')
+Tautologie: twee woorden naast elkaar met dezelfde betekenis ('echt werkelijk')`},
+    {title:"Metonymia (Beeldspraak)",content:`Deel voor geheel: 'duizend neuzen' (neuzen = mensen)
+Geheel voor deel: 'Nederland speelt morgen' (Nederlands elftal)
+Maker voor product: 'Een Rembrandt hangt in het museum'
+Merknaam voor product: 'Hij draagt Nikes' (Nike schoenen)
+Materiaal voor product: 'Een plaat vinyl' (grammofoonplaat)
+Voorwerp voor inhoud: 'Een kopje thee' (kopje bevat thee)`},
+    {title:"Storende Herhaling",content:`Steeds hetzelfde woord herhalen = slecht stijl
+
+Fout: 'De man liep naar het huis. De man zag het huis. De man ging het huis in.'
+Beter: 'De man liep naar het huis. Hij zag het gebouw. Toen stapte hij naar binnen.'
+
+Oplossing:
+- Varieer woordkeuze (synoniemen)
+- Varieer zinsbouw
+- Gebruik voornaamwoorden`},
+    {title:"Schriftsystemen",content:`Pictografisch: elk teken = symbool/beeld (Egyptische hiÃ«roglieven)
+Lettergrepenschrift: elk teken = lettergreep (Japans hiragana, Chinees)
+Alfabetisch: elk teken = klank/letter (Latijnse, Griekse, Cyrillische alfabet)
+
+Ontwikkeling door de tijd:
+1. Pictografisch â 2. Lettergrepenschrift â 3. Alfabetisch`}
+  ]
+};
+
+/* ==================== TIPS ==================== */
+const TIPS={note:"Veel succes met je toets! Zorg dat je minimaal 50% haalt om vrij te spelen.",tables:{"7.2":"Leer alle 9 kommaregels en oefen met beperkende/uitbreidende bijzinnen.","7.3":"Zorg dat je wederkerende werkwoorden en vaste voorzetsels beheerst.","9.2":"Accenttekens en meervouds-n zijn belangrijk - gebruik het schema!","9.3":"Stijlfiguren en schriftsystemen: bestudeer alle voorbeelden."},ex:{"7.2":"Maak veel oefeningen met kommaplaatsing in echte zinnen.","7.3":"Oefen met het herschrijven van foute zinnen.","9.2":"Meervouds-n regelmatig trainen met het schema.","9.3":"Herken stijlfiguren in teksten en beschrijf ze goed."}};
+
+/* ==================== APP ==================== */
+const App=()=>{
+    const [name,setName]=useState("");
+    const [started,setStarted]=useState(false);
+    const [view,setView]=useState("dash");
+    const [xp,setXp]=useState(0);
+    const [stats,setStats]=useState({});
+    const [streak,setStreak]=useState(0);
+    const [pI,setPi]=useState(0);
+    const [pW,setPw]=useState(false);
+    const [pQs,setPqs]=useState([]);
+    const [tI,setTi]=useState(0);
+    const [tW,setTw]=useState(false);
+    const [tQs,setTqs]=useState([]);
+    const [tSc,setTsc]=useState(0);
+    const [tTm,setTtm]=useState(0);
+    const [tDn,setTdn]=useState(false);
+    const [thSec,setThSec]=useState("7.2");
+    const [showTips,setShowTips]=useState(false);
+    const [weakPoints,setWeakPoints]=useState(new Set());
+
+    const levels=[
+        {xp:0,n:"Beginner"},
+        {xp:50,n:"Woordleerling"},
+        {xp:150,n:"Speller"},
+        {xp:300,n:"Taalkenner"},
+        {xp:500,n:"Formuleerder"},
+        {xp:750,n:"Stilist"},
+        {xp:1050,n:"Grammaticus"},
+        {xp:1400,n:"Taalbouwer"},
+        {xp:1800,n:"Taalvirtuoos"},
+        {xp:2250,n:"Taalmeester"}
+    ];
+
+    const cur=useMemo(()=>levels.reduce((p,c)=>c.xp<=xp?c:p),[xp]);
+    const nxt=useMemo(()=>{const i=levels.findIndex(l=>l===cur);return levels[i+1]||cur;},[cur]);
+    const lvlPct=Math.min(100,((xp-cur.xp)/(nxt.xp-cur.xp))*100);
+
+    const [total,mastered]=useMemo(()=>{
+        const all=QUESTIONS.length;
+        const ok=Object.values(stats).filter(s=>s.c>0).length;
+        return [all,ok];
+    },[stats]);
+    const pct=total>0?Math.round(mastered/total*100):0;
+    const canTest=pct>=50;
+
+    const randQs=(sec,cnt)=>QUESTIONS.filter(q=>!sec||q.sec===sec).sort(()=>0.5-Math.random()).slice(0,cnt);
+
+    const goPractice=(sec)=>{const qs=sec?QUESTIONS.filter(q=>q.sec===sec):QUESTIONS;setPqs(qs.sort(()=>0.5-Math.random()));setPi(0);setPw(false);setView("practice");};
+    const goWeakPoints=()=>{const weak=QUESTIONS.filter(q=>weakPoints.has(q.id));if(weak.length===0){alert("Je hebt nog geen vragen fout gemaakt!");return;}setPqs(weak.sort(()=>0.5-Math.random()));setPi(0);setPw(false);setView("practice");};
+    const goTest=()=>{setTqs(randQs(null,20));setTi(0);setTw(false);setTsc(0);setTtm(0);setTdn(false);const t=setInterval(()=>setTtm(tm=>tm+1),1000);setView("test");return ()=>clearInterval(t);};
+
+    const confetti=()=>{for(let i=0;i<50;i++){const el=document.createElement("div");el.className="confetti";el.style.left=Math.random()*window.innerWidth+"px";el.style.backgroundColor=["#F59E0B","#D97706","#F97316","#FB923C"][Math.floor(Math.random()*4)];document.body.appendChild(el);setTimeout(()=>el.remove(),2500);}};
+    const fmt=(s)=>`${Math.floor(s/60)}:${(s%60).toString().padStart(2,"0")}`;
+
+    const onPA=(ans)=>{setPw(true);const q=pQs[pI];let ok=false;if(q.type==="mc")ok=ans===q.ans;else if(q.type==="tf")ok=ans===q.ans;else if(q.type==="fill")ok=ans.toLowerCase()===q.ans.toLowerCase();else if(q.type==="open")ok=q.kw.some(k=>ans.toLowerCase().includes(k.toLowerCase()));
+    if(ok){confetti();setXp(xp+10);setStreak(streak+1);setStats({...stats,[q.id]:{c:(stats[q.id]?.c||0)+1}});}else{setStreak(0);setWeakPoints(new Set(weakPoints).add(q.id));}};
+    const nextP=()=>{if(pI<pQs.length-1){setPi(pI+1);setPw(false);}else{setView("dash");}};
+
+    const onTA=(ans)=>{setTw(true);const q=tQs[tI];let ok=false;if(q.type==="mc")ok=ans===q.ans;else if(q.type==="tf")ok=ans===q.ans;else if(q.type==="fill")ok=ans.toLowerCase()===q.ans.toLowerCase();else if(q.type==="open")ok=q.kw.some(k=>ans.toLowerCase().includes(k.toLowerCase()));if(ok)setTsc(tSc+1);};
+    const nextT=()=>{if(tI<tQs.length-1){setTi(tI+1);setTw(false);}else{setTdn(true);}};
+
+    if(!started)return <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",padding:24,background:"linear-gradient(135deg,#0F172A,#1E293B)"}}>
+        <div style={{textAlign:"center",maxWidth:400}}>
+            <div style={{fontSize:80,marginBottom:20}}>ð</div>
+            <h1 style={{fontSize:36,fontWeight:800,color:"#F59E0B",marginBottom:8,textShadow:"0 0 20px rgba(245,158,11,0.3)"}}>Nederlands Meester</h1>
+            <p style={{color:"#94A3B8",marginBottom:28}}>VWO 3 - Â§7.2, 7.3, 9.2, 9.3</p>
+            <input value={name} onChange={e=>setName(e.target.value)} placeholder="Jouw naam..." onKeyDown={e=>e.key==="Enter"&&name.trim()&&setStarted(true)}
+                style={{width:"100%",padding:14,borderRadius:12,border:"2px solid #334155",background:"#0F172A",color:"#E2E8F0",fontSize:16,textAlign:"center",marginBottom:14,outline:"none"}}/>
+            <button onClick={()=>name.trim()&&setStarted(true)} style={{width:"100%",padding:14,borderRadius:12,border:"none",background:name?"linear-gradient(90deg,#F59E0B,#D97706)":"#334155",color:name?"#fff":"#64748B",fontSize:16,fontWeight:700,cursor:name?"pointer":"default"}}>Start</button>
+        </div>
+    </div>;
+
+    /* THEORY */
+    if(view==="theory"){const topics=THEORY[thSec]||[];return <div style={{minHeight:"100vh",padding:20,background:"linear-gradient(135deg,#0F172A,#1E293B)"}}>
+        <div style={{maxWidth:750,margin:"0 auto"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+                <button onClick={()=>setView("dash")} style={{background:"#334155",border:"none",color:"#E2E8F0",padding:"8px 16px",borderRadius:8,cursor:"pointer"}}>â Terug</button>
+                <h2 style={{color:"#F59E0B",fontSize:18}}>Theorie Â§{thSec}</h2><div/>
+            </div>
+            <div style={{display:"flex",gap:8,marginBottom:16}}>
+                {["7.2","7.3","9.2","9.3"].map(s=><button key={s} onClick={()=>setThSec(s)} style={{flex:1,padding:10,borderRadius:8,border:"none",background:thSec===s?"#F59E0B":"#334155",color:thSec===s?"#0F172A":"#E2E8F0",fontWeight:700,fontSize:13,cursor:"pointer"}}>Â§{s}</button>)}
+            </div>
+            <div style={{fontSize:12,color:"#64748B",marginBottom:12}}>Klik op een onderwerp om uit te klappen â¶</div>
+            {topics.map((t,i)=><TheoryTopic key={thSec+"-"+i} topic={t}/>)}
+            <button onClick={()=>goPractice(thSec)} style={{width:"100%",marginTop:16,padding:14,borderRadius:12,border:"none",background:"#F59E0B",color:"#0F172A",fontWeight:700,fontSize:15,cursor:"pointer"}}>ðª Â§{thSec} Oefenen</button>
+        </div>
+    </div>;}
+
+    /* PRACTICE */
+    if(view==="practice"){const q=pQs[pI];if(!q)return null;return <div style={{minHeight:"100vh",padding:20,background:"linear-gradient(135deg,#0F172A,#1E293B)"}}>
+        <div style={{maxWidth:650,margin:"0 auto"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+                <button onClick={()=>{setView("dash");setPw(false);}} style={{background:"#334155",border:"none",color:"#E2E8F0",padding:"8px 14px",borderRadius:8,cursor:"pointer"}}>Stop</button>
+                <span style={{color:"#64748B",fontSize:14}}>Vraag {pI+1}/{pQs.length}</span>
+            </div>
+            <Bar pct={(pI+1)/pQs.length*100}/>
+            <div style={{marginTop:20}}><QCard key={q.id} q={q} onAnswer={onPA} onNext={nextP} waiting={pW}/></div>
+            {streak>=2&&<div style={{textAlign:"center",marginTop:14,fontSize:18,color:"#F59E0B"}}>ð¥ {streak}x streak!</div>}
+        </div>
+    </div>;}
+
+    /* TEST */
+    if(view==="test"){if(tDn){const grade=(tSc/20*10).toFixed(1);const pass=tSc>=18;return <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
+        <div style={{textAlign:"center",background:"#1E293B",borderRadius:20,padding:40,maxWidth:440,border:"1px solid #334155"}} className="pop">
+            <div style={{fontSize:60}}>{pass?"ð":"ð"}</div>
+            <h2 style={{fontSize:24,fontWeight:800,color:pass?"#34D399":"#F59E0B",margin:"12px 0"}}>{pass?"Klaar voor de toets!":"Nog even oefenen"}</h2>
+            <div style={{fontSize:44,fontWeight:800}}>{tSc}/20</div>
+            <div style={{color:"#94A3B8",fontSize:18,margin:"8px 0"}}>Cijfer: {grade}</div>
+            <div style={{color:"#64748B",marginBottom:16}}>Tijd: {fmt(tTm)}</div>
+            <button onClick={()=>setView("dash")} style={{marginTop:20,padding:"14px 32px",borderRadius:12,border:"none",background:"#F59E0B",color:"#0F172A",fontSize:16,fontWeight:700,cursor:"pointer"}}>Terug</button>
+        </div>
+    </div>;}
+    const q=tQs[tI];if(!q)return null;return <div style={{minHeight:"100vh",padding:20,background:"linear-gradient(135deg,#0F172A,#1E293B)"}}>
+        <div style={{maxWidth:650,margin:"0 auto"}}>
+            <div style={{display:"flex",justifyContent:"space-between",marginBottom:14}}>
+                <span style={{color:"#EF4444",fontWeight:700}}>EINDTOETS</span>
+                <span style={{color:"#64748B"}}>Vraag {tI+1}/20</span>
+                <span style={{color:"#F59E0B",fontWeight:600}}>{fmt(tTm)}</span>
+            </div>
+            <Bar pct={(tI+1)/20*100} color="#EF4444"/>
+            <div style={{marginTop:20}}><QCard key={q.id} q={q} onAnswer={onTA} onNext={nextT} waiting={tW}/></div>
+        </div>
+    </div>;}
+
+    /* DASHBOARD */
+    const secInfo=(sec)=>{const qs=QUESTIONS.filter(q=>q.sec===sec);const ok=qs.filter(q=>stats[q.id]?.c>0).length;return{total:qs.length,ok,pct:qs.length?Math.round(ok/qs.length*100):0};};
+    const sn={"7.2":"Leestekens & Spelling","7.3":"Formuleren","9.2":"Spelling","9.3":"Formuleren & Stijl"};
+    const si={"7.2":"âï¸","7.3":"ð","9.2":"ð¤","9.3":"ð¨"};
+
+    return <div style={{minHeight:"100vh",padding:20,background:"linear-gradient(135deg,#0F172A,#1E293B)"}}>
+        <div style={{maxWidth:800,margin:"0 auto"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:24}}>
+                <div><h1 style={{fontSize:22,fontWeight:800,color:"#F59E0B"}}>ð Nederlands Meester</h1><p style={{color:"#64748B",fontSize:14}}>Welkom, {name}!</p></div>
+                <div style={{textAlign:"right"}}><div style={{color:"#F59E0B",fontWeight:700}}>{xp} XP</div><div style={{color:"#64748B",fontSize:12}}>{cur.n}</div>{streak>=2&&<div>ð¥{streak}x</div>}</div>
+            </div>
+
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16,marginBottom:20}}>
+                <div style={{background:"#1E293B",borderRadius:16,padding:20,border:"1px solid #334155",display:"flex",alignItems:"center",gap:16}}>
+                    <Donut pct={pct}/><div><div style={{fontWeight:700,fontSize:18}}>{mastered}/{total}</div><div style={{color:"#94A3B8",fontSize:13}}>vragen correct</div></div>
+                </div>
+                <div style={{background:"#1E293B",borderRadius:16,padding:20,border:"1px solid #334155"}}>
+                    <div style={{color:"#94A3B8",fontSize:12,marginBottom:8}}>VOLGEND LEVEL</div>
+                    <div style={{fontWeight:700,fontSize:16,marginBottom:8}}>{nxt.n}</div>
+                    <Bar pct={lvlPct} color="#F59E0B" h={6}/>
+                    <div style={{color:"#64748B",fontSize:12,marginTop:6}}>Nog {Math.max(0,nxt.xp-xp)} XP</div>
+                </div>
+            </div>
+
+            <button onClick={()=>setShowTips(!showTips)} style={{width:"100%",padding:12,borderRadius:10,border:"1px solid #F59E0B",background:showTips?"#78350F":"#1E293B",color:"#F59E0B",fontSize:14,fontWeight:700,cursor:"pointer",marginBottom:16}}>ð Docenttips toets</button>
+            {showTips&&<div style={{background:"#1E293B",borderRadius:12,padding:20,border:"1px solid #334155",marginBottom:16}}>
+                <div style={{background:"#7F1D1D",padding:12,borderRadius:8,marginBottom:14,fontSize:14,fontWeight:600}}>â ï¸ {TIPS.note}</div>
+                {["7.2","7.3","9.2","9.3"].map(s=><div key={s} style={{marginBottom:12,paddingBottom:12,borderBottom:"1px solid #334155"}}>
+                    <div style={{color:"#F59E0B",fontWeight:700,marginBottom:4}}>{"Â§"+s}</div>
+                    <div style={{color:"#94A3B8",fontSize:13}}>ð {TIPS.tables[s]}</div>
+                    <div style={{color:"#94A3B8",fontSize:13}}>ðª {TIPS.ex[s]}</div>
+                </div>)}
+            </div>}
+
+            {["7.2","7.3","9.2","9.3"].map(sec=>{const s=secInfo(sec);const col=s.pct>=80?"#10B981":s.pct>=40?"#F59E0B":"#F59E0B";
+            return <div key={sec} style={{background:"#1E293B",borderRadius:16,padding:20,border:"1px solid #334155",marginBottom:12}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+                    <h3 style={{fontWeight:700}}>{si[sec]} {"Â§"+sec} {sn[sec]}</h3><span style={{color:col,fontWeight:700}}>{s.pct}%</span>
+                </div>
+                <Bar pct={s.pct} color={col}/>
+                <div style={{display:"flex",gap:8,marginTop:12}}>
+                    <button onClick={()=>{setThSec(sec);setView("theory");}} style={{flex:1,padding:10,borderRadius:8,border:"none",background:"#334155",color:"#E2E8F0",cursor:"pointer",fontWeight:600,fontSize:13}}>ð Theorie</button>
+                    <button onClick={()=>goPractice(sec)} style={{flex:1,padding:10,borderRadius:8,border:"none",background:"#F59E0B",color:"#0F172A",cursor:"pointer",fontWeight:600,fontSize:13}}>ðª Oefenen</button>
+                </div>
+            </div>;})}
+
+            <button onClick={()=>goPractice(null)} style={{width:"100%",padding:14,borderRadius:12,border:"none",background:"linear-gradient(90deg,#F59E0B,#D97706)",color:"#fff",fontSize:15,fontWeight:700,cursor:"pointer",marginBottom:12}}>ð¯ Alles oefenen</button>
+            <button onClick={goWeakPoints} style={{width:"100%",padding:14,borderRadius:12,border:"2px solid #F59E0B",background:"#1E293B",color:"#F59E0B",fontSize:15,fontWeight:700,cursor:"pointer",marginBottom:12}}>ð¯ Zwakke Punten ({weakPoints.size})</button>
+            {canTest?<button onClick={goTest} className="pulse" style={{width:"100%",padding:14,borderRadius:12,border:"none",background:"linear-gradient(90deg,#F59E0B,#EF4444)",color:"#fff",fontSize:15,fontWeight:700,cursor:"pointer"}}>ð§ª Eindtoets</button>
+            :<div style={{textAlign:"center",padding:14,color:"#64748B",fontSize:14}}>ð Eindtoets bij 50% correct ({pct}%/50%)</div>}
+        </div>
+    </div>;
+};
+
+/* ==================== COMPONENTS ==================== */
+const Bar=({pct=0,color="#F59E0B",h=8})=><div style={{width:"100%",height:h,background:"#334155",borderRadius:999,overflow:"hidden"}}>
+    <div style={{height:"100%",width:pct+"%",background:color,transition:"width 0.3s ease"}}/>
+</div>;
+
+const Donut=({pct=0})=>{const r=45;const c=2*Math.PI*r;const offset=c-pct/100*c;return <svg width={120} height={120} style={{transform:"rotate(-90deg)"}}>
+    <circle cx={60} cy={60} r={r} fill="none" stroke="#334155" strokeWidth={8}/>
+    <circle cx={60} cy={60} r={r} fill="none" stroke="#F59E0B" strokeWidth={8} strokeDasharray={c} strokeDashoffset={offset} strokeLinecap="round"/>
+    <text x={60} y={70} textAnchor="middle" fontSize={24} fontWeight={700} fill="#E2E8F0">{Math.round(pct)}%</text>
+</svg>;};
+
+const TheoryTopic=({topic})=>{const [exp,setExp]=useState(false);return <div style={{background:"#334155",borderRadius:12,marginBottom:8,overflow:"hidden"}}>
+    <button onClick={()=>setExp(!exp)} style={{width:"100%",padding:14,border:"none",background:"transparent",color:"#E2E8F0",textAlign:"left",fontWeight:600,cursor:"pointer",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        {topic.title} <span style={{fontSize:16}}>{exp?"â¼":"â¶"}</span>
+    </button>
+    {exp&&<div style={{padding:14,background:"#1E293B",borderTop:"1px solid #475569",color:"#E2E8F0",fontSize:13,lineHeight:1.6,whiteSpace:"pre-wrap"}}>{topic.content}</div>}
+</div>;};
+
+const QCard=({q,onAnswer,onNext,waiting})=>{const [ans,setAns]=useState("");const [show,setShow]=useState(false);const subm=()=>{onAnswer(ans);setShow(true);};
+    if(q.type==="mc")return <div style={{background:"#1E293B",borderRadius:16,padding:20,border:"1px solid #334155"}}>
+        <h2 style={{fontSize:18,fontWeight:700,marginBottom:20}}>{q.q}</h2>
+        <div style={{display:"grid",gap:10}}>
+            {q.opts.map((o,i)=><button key={i} onClick={()=>{setAns(i);onAnswer(i);setShow(true);}} disabled={waiting} style={{padding:12,borderRadius:8,border:"2px solid #334155",background:"#0F172A",color:"#E2E8F0",textAlign:"left",cursor:waiting?"default":"pointer",opacity:waiting?0.6:1}}>
+                <span style={{fontWeight:600}}>{String.fromCharCode(65+i)}.</span> {o}
+            </button>)}
+        </div>
+        {show&&<div style={{marginTop:16,padding:14,background:"#1E293B",borderRadius:8,border:`2px solid ${ans===q.ans?"#10B981":"#EF4444"}`,color:ans===q.ans?"#10B981":"#EF4444"}}>
+            <div style={{fontWeight:700,marginBottom:8}}>{ans===q.ans?"â Correct!":"â Onjuist"}</div>
+            <div style={{color:"#E2E8F0",fontSize:13}}>{q.expl}</div>
+            <button onClick={onNext} style={{marginTop:12,padding:"8px 16px",borderRadius:6,border:"none",background:"#F59E0B",color:"#0F172A",fontWeight:700,cursor:"pointer"}}>Volgende â</button>
+        </div>}
+    </div>;
+    if(q.type==="tf")return <div style={{background:"#1E293B",borderRadius:16,padding:20,border:"1px solid #334155"}}>
+        <h2 style={{fontSize:18,fontWeight:700,marginBottom:20}}>{q.q}</h2>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+            {[{l:"Juist",v:true},{l:"Onjuist",v:false}].map(o=><button key={o.l} onClick={()=>{setAns(o.v);onAnswer(o.v);setShow(true);}} disabled={waiting} style={{padding:14,borderRadius:8,border:"2px solid #334155",background:"#0F172A",color:"#E2E8F0",cursor:waiting?"default":"pointer",fontWeight:700,opacity:waiting?0.6:1}}>{o.l}</button>)}
+        </div>
+        {show&&<div style={{marginTop:16,padding:14,background:"#1E293B",borderRadius:8,border:`2px solid ${ans===q.ans?"#10B981":"#EF4444"}`,color:ans===q.ans?"#10B981":"#EF4444"}}>
+            <div style={{fontWeight:700,marginBottom:8}}>{ans===q.ans?"â Correct!":"â Onjuist"}</div>
+            <div style={{color:"#E2E8F0",fontSize:13}}>{q.expl}</div>
+            <button onClick={onNext} style={{marginTop:12,padding:"8px 16px",borderRadius:6,border:"none",background:"#F59E0B",color:"#0F172A",fontWeight:700,cursor:"pointer"}}>Volgende â</button>
+        </div>}
+    </div>;
+    if(q.type==="fill")return <div style={{background:"#1E293B",borderRadius:16,padding:20,border:"1px solid #334155"}}>
+        <h2 style={{fontSize:18,fontWeight:700,marginBottom:20}}>{q.q}</h2>
+        <input value={ans} onChange={e=>setAns(e.target.value)} onKeyDown={e=>e.key==="Enter"&&!waiting&&subm()} placeholder="Typ antwoord..." disabled={waiting} style={{width:"100%",padding:12,borderRadius:8,border:"2px solid #334155",background:"#0F172A",color:"#E2E8F0",marginBottom:12,outline:"none"}}/>
+        <button onClick={subm} disabled={waiting} style={{width:"100%",padding:12,borderRadius:8,border:"none",background:"#F59E0B",color:"#0F172A",fontWeight:700,cursor:waiting?"default":"pointer",opacity:waiting?0.6:1}}>Controleer</button>
+        {show&&<div style={{marginTop:16,padding:14,background:"#1E293B",borderRadius:8,border:`2px solid ${ans.toLowerCase()===q.ans.toLowerCase()?"#10B981":"#EF4444"}`,color:ans.toLowerCase()===q.ans.toLowerCase()?"#10B981":"#EF4444"}}>
+            <div style={{fontWeight:700,marginBottom:8}}>{ans.toLowerCase()===q.ans.toLowerCase()?"â Correct!":"â Onjuist"}</div>
+            <div style={{color:"#E2E8F0",fontSize:13}}>Antwoord: {q.ans}</div>
+            <div style={{color:"#E2E8F0",fontSize:13,marginTop:8}}>{q.expl}</div>
+            <button onClick={onNext} style={{marginTop:12,padding:"8px 16px",borderRadius:6,border:"none",background:"#F59E0B",color:"#0F172A",fontWeight:700,cursor:"pointer"}}>Volgende â</button>
+        </div>}
+    </div>;
+    if(q.type==="open")return <div style={{background:"#1E293B",borderRadius:16,padding:20,border:"1px solid #334155"}}>
+        <h2 style={{fontSize:18,fontWeight:700,marginBottom:20}}>{q.q}</h2>
+        <textarea value={ans} onChange={e=>setAns(e.target.value)} onKeyDown={e=>(e.ctrlKey||e.metaKey)&&e.key==="Enter"&&!waiting&&subm()} placeholder="Typ je antwoord..." disabled={waiting} style={{width:"100%",padding:12,borderRadius:8,border:"2px solid #334155",background:"#0F172A",color:"#E2E8F0",marginBottom:12,outline:"none",minHeight:80,fontFamily:"Inter",resize:"none"}}/>
+        <button onClick={subm} disabled={waiting} style={{width:"100%",padding:12,borderRadius:8,border:"none",background:"#F59E0B",color:"#0F172A",fontWeight:700,cursor:waiting?"default":"pointer",opacity:waiting?0.6:1}}>Controleer</button>
+        {show&&<div style={{marginTop:16,padding:14,background:"#1E293B",borderRadius:8,border:`2px solid ${q.kw.some(k=>ans.toLowerCase().includes(k.toLowerCase()))?"#10B981":"#EF4444"}`,color:q.kw.some(k=>ans.toLowerCase().includes(k.toLowerCase()))?"#10B981":"#EF4444"}}>
+            <div style={{fontWeight:700,marginBottom:8}}>{q.kw.some(k=>ans.toLowerCase().includes(k.toLowerCase()))?"â Goed antwoord!":"â Onvolledig"}</div>
+            <div style={{color:"#E2E8F0",fontSize:13}}>{q.expl}</div>
+            <button onClick={onNext} style={{marginTop:12,padding:"8px 16px",borderRadius:6,border:"none",background:"#F59E0B",color:"#0F172A",fontWeight:700,cursor:"pointer"}}>Volgende â</button>
+        </div>}
+    </div>;
+};
+
+ReactDOM.render(<App/>, document.getElementById("root"));
+</script>
+</body>
+</html>
